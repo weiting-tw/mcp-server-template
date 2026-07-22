@@ -1,0 +1,47 @@
+# [通用範本] 推 v* tag → 自動 build + 發佈到 PyPI（Trusted Publishing / OIDC，免 token）。
+#
+# 這個檔案完全通用，不含任何專案專屬字串，可直接複製，不用改。
+#
+# 每個新專案要做一次（外部設定，非改這個檔）：
+#   1. PyPI：專案頁 → Settings → Publishing → Add a new (pending) publisher（GitHub）
+#        owner: <你的GitHub帳號> / repository: <repo名>
+#        workflow: publish.yml / environment: pypi
+#   2. GitHub：repo Settings → Environments → 建一個叫 pypi 的 environment
+#   3. 前提：repo 是合法 Python 套件（有 pyproject.toml、version 已 bump）
+#
+# 發佈：git tag vX.Y.Z && git push origin vX.Y.Z
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # PyPI Trusted Publishing（OIDC）
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

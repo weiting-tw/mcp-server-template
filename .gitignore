@@ -1,0 +1,9 @@
+# 範本產物（複製到新專案後可刪）
+__pycache__/
+*.pyc
+dist/
+.venv/
+.bridge-key
+.oauth-clients.json
+auth.log*
+.env
